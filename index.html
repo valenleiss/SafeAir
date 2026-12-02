@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Safe Air | Detector de Monóxido de Carbono</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --primary: #16a34a;
+      --secondary: #0284c7;
+      --dark: #0f172a;
+      --slate: #334155;
+      --muted: #64748b;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --hero-bg: linear-gradient(135deg, #f0fdf4, #e0f2fe);
+      --canvas-bg: radial-gradient(circle, #ffffff, #e2e8f0);
+      --danger: #dc2626;
+      --border: #e2e8f0;
+    }
+
+    body.dark-mode {
+      --dark: #f1f5f9;
+      --slate: #cbd5e1;
+      --muted: #94a3b8;
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --surface-alt: #0f172a;
+      --hero-bg: linear-gradient(135deg, #062116, #082032);
+      --canvas-bg: radial-gradient(circle, #334155, #0f172a);
+      --border: #334155;
+    }
+
+    * { box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',sans-serif; transition: background-color 0.25s, color 0.25s, border-color 0.25s; }
+    body { background:var(--bg); color:var(--dark); line-height:1.5; }
+    .container { max-width:1100px; margin:0 auto; padding:0 20px; }
+    .navbar { background:var(--surface); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:100; }
+    .nav-content { display:flex; align-items:center; justify-content:space-between; height:68px; }
+    .brand { display:flex; align-items:center; gap:10px; font-size:1.3rem; color:var(--secondary); }
+    .brand strong { color:var(--primary); }
+    .nav-links { display:flex; gap:20px; }
+    .nav-links a { text-decoration:none; color:var(--slate); font-weight:500; }
+    .nav-actions { display:flex; align-items:center; gap:10px; }
+    .theme-btn { background:var(--surface-alt); color:var(--dark); border:1px solid var(--border); padding:9px 14px; border-radius:8px; font-weight:600; cursor:pointer; font-size:0.9rem; }
+    .cart-btn { background:#0f172a; color:#ffffff; border:1px solid var(--border); padding:10px 16px; border-radius:8px; font-weight:600; cursor:pointer; }
+    body.dark-mode .cart-btn { background:var(--primary); border-color:var(--primary); }
+    .critical-banner { background:var(--danger); color:#fff; text-align:center; padding:12px; font-weight:700; }
+    .hidden { display:none !important; }
+    .hero { padding:50px 0; background:var(--hero-bg); }
+    .hero-grid { display:grid; grid-template-columns:1.1fr 0.9fr; gap:36px; align-items:center; }
+    .badge { display:inline-block; background:#dcfce7; color:#15803d; padding:5px 12px; border-radius:20px; font-size:0.85rem; font-weight:600; margin-bottom:14px; }
+    body.dark-mode .badge { background:#14532d; color:#86efac; }
+    .hero h1 { font-size:2.5rem; line-height:1.15; margin-bottom:14px; }
+    .highlight { color:var(--primary); }
+    .hero-desc { color:var(--slate); margin-bottom:20px; }
+    .price-box { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+    .price-value { font-size:1.9rem; font-weight:800; }
+    .stock-badge { background:#dcfce7; color:#15803d; padding:5px 10px; border-radius:6px; font-size:0.85rem; font-weight:600; }
+    body.dark-mode .stock-badge { background:#14532d; color:#86efac; }
+    .hero-actions { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px; }
+    .qty-selector { display:flex; background:var(--surface); border:1px solid var(--border); border-radius:8px; }
+    .qty-selector button { width:36px; height:44px; border:none; background:none; color:var(--dark); font-size:1.2rem; cursor:pointer; }
+    .qty-selector input { width:40px; text-align:center; border:none; background:transparent; color:var(--dark); font-weight:700; }
+    .btn-primary, .btn-secondary, .btn-outline, .btn-danger { padding:12px 20px; border-radius:8px; font-weight:600; cursor:pointer; border:none; }
+    .btn-primary { background:var(--primary); color:#fff; }
+    .btn-secondary { background:var(--secondary); color:#fff; }
+    .btn-outline { background:var(--surface); color:var(--dark); border:1px solid var(--border); }
+    .btn-danger { background:var(--danger); color:#fff; }
+    .impact-pills { display:flex; gap:8px; flex-wrap:wrap; }
+    .pill { background:var(--surface); border:1px solid var(--border); padding:6px 10px; border-radius:6px; font-size:0.82rem; }
+    .device-mockup { background:var(--surface); border-radius:16px; box-shadow:0 12px 30px rgba(0,0,0,0.15); overflow:hidden; border:1px solid var(--border); }
+    .device-header { background:var(--surface-alt); padding:10px 14px; display:flex; align-items:center; gap:6px; font-size:0.8rem; color:var(--muted); font-weight:600; }
+    .dot { width:10px; height:10px; border-radius:50%; }
+    .dot.red { background:#ef4444; } .dot.yellow { background:#f59e0b; } .dot.green { background:#22c55e; }
+    .canvas-3d-wrapper { width:100%; height:320px; background:var(--canvas-bg); position:relative; cursor:grab; }
+    .hint-3d { position:absolute; bottom:10px; left:50%; transform:translateX(-50%); background:rgba(15,23,42,0.8); color:#fff; font-size:0.75rem; padding:4px 12px; border-radius:20px; pointer-events:none; white-space:nowrap; }
+    .controls-3d { display:flex; gap:8px; padding:10px; background:var(--surface-alt); border-top:1px solid var(--border); justify-content:center; }
+    .btn-3d { background:var(--surface); color:var(--dark); border:1px solid var(--border); padding:6px 12px; border-radius:8px; font-size:0.82rem; font-weight:600; cursor:pointer; }
+    .simulator-section, .specs-section { padding:50px 0; }
+    .section-header { text-align:center; max-width:680px; margin:0 auto 30px; }
+    .sim-grid { display:grid; grid-template-columns:1.1fr 0.9fr; gap:20px; }
+    .sim-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:22px; }
+    .metrics-row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:16px 0; }
+    .metric-box { background:var(--bg); padding:12px; border-radius:10px; border:1px solid var(--border); }
+    .metric-label { display:block; font-size:0.75rem; color:var(--muted); }
+    .metric-val { font-size:1.5rem; font-weight:800; }
+    .safe-text { color:var(--primary); } .danger-text { color:var(--danger); }
+    .status-tag { display:inline-block; margin-top:4px; padding:2px 8px; border-radius:4px; font-size:0.7rem; font-weight:700; }
+    .status-tag.safe { background:#dcfce7; color:#15803d; } .status-tag.danger { background:#fee2e2; color:var(--danger); }
+    .slider-control input { width:100%; margin:8px 0; }
+    .sim-controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+    .console-card { background:#0f172a; color:#e2e8f0; border-color:#1e293b; }
+    .serial-output { background:#020617; border-radius:8px; padding:12px; height:220px; overflow-y:auto; font-family:monospace; font-size:0.82rem; margin-top:12px; }
+    .log-danger { color:#f87171; font-weight:bold; }
+    .specs-section { background:var(--surface); border-top:1px solid var(--border); }
+    .specs-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:28px; }
+    .spec-card { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:16px; }
+    .spec-card p { color:var(--slate); font-size:0.9rem; margin-top:6px; }
+    table { width:100%; border-collapse:collapse; text-align:left; }
+    th, td { padding:10px 14px; border-bottom:1px solid var(--border); }
+    th { background:var(--surface-alt); }
+    .footer { background:#090d16; color:#cbd5e1; padding:40px 0; border-top:1px solid #1e293b; }
+    .footer-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+    .footer h3, .footer h4 { color:#fff; margin-bottom:8px; }
+    .modal { position:fixed; inset:0; background:rgba(15,23,42,0.75); display:flex; align-items:center; justify-content:center; z-index:200; padding:20px; }
+    .modal-content { background:var(--surface); color:var(--dark); border:1px solid var(--border); width:100%; max-width:480px; border-radius:14px; padding:22px; }
+    .modal-header { display:flex; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:14px; }
+    .close-btn { background:none; border:none; color:var(--dark); font-size:1.5rem; cursor:pointer; }
+    .cart-item { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); }
+    .checkout-form { margin-top:14px; display:flex; flex-direction:column; gap:10px; }
+    .checkout-form input, .checkout-form select { padding:10px; background:var(--bg); color:var(--dark); border:1px solid var(--border); border-radius:8px; }
+    .order-success { text-align:center; padding:16px 0; }
+    @media (max-width:860px) { .hero-grid,.sim-grid,.specs-grid,.footer-grid { grid-template-columns:1fr; } .nav-links { display:none; } }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="container nav-content">
+      <div class="brand">🍃 <span>Safe <strong>Air</strong></span></div>
+      <nav class="nav-links">
+        <a href="#producto">Producto</a>
+        <a href="#simulador">Simulador IoT</a>
+        <a href="#especificaciones">Hardware</a>
+        <a href="#equipo">Equipo</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="themeToggleBtn" class="theme-btn" type="button">🌙 Modo Noche</button>
+        <button id="openCartBtn" class="cart-btn" type="button">🛒 Carrito (<span id="cartCount">0</span>)</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="criticalBanner" class="critical-banner hidden">
+    ⚠️ ¡ALERTA DE MONÓXIDO DE CARBONO (CO)! Nivel crítico detectado (<span id="bannerGasVal">0</span> ADC).
+  </div>
+
+  <section id="producto" class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="badge">ODS 3 • Salud y Bienestar • Ushuaia, TDF</span>
+        <h1>Tu hogar más seguro,<br><span class="highlight">respira tranquilo.</span></h1>
+        <p class="hero-desc">Sistema inteligente de detección y prevención de monóxido de carbono (CO) con monitoreo ambiental en tiempo real mediante ESP8266, sensor MQ-7 y DHT11.</p>
+        <div class="price-box">
+          <div>
+            <small style="color:var(--muted);">Kit Completo Ensamblado</small>
+            <div class="price-value">$46.000 <small style="font-size:0.9rem;color:var(--muted);">ARS</small></div>
+          </div>
+          <span class="stock-badge">✓ Stock disponible</span>
+        </div>
+        <div class="hero-actions">
+          <div class="qty-selector">
+            <button id="decQty" type="button">−</button>
+            <input id="productQty" type="number" value="1" readonly />
+            <button id="incQty" type="button">+</button>
+          </div>
+          <button id="addToCartBtn" class="btn-primary">Agregar al Carrito</button>
+          <button id="buyNowBtn" class="btn-secondary">Comprar Ahora</button>
+        </div>
+        <div class="impact-pills">
+          <div class="pill">🛡️ Alarma 2000 Hz + LED</div>
+          <div class="pill">📡 Wi-Fi / MQTT</div>
+          <div class="pill">🧊 Gabinete 3D (9.5×9.5×7 cm)</div>
+        </div>
+      </div>
+
+      <div class="device-mockup">
+        <div class="device-header">
+          <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+          <span>Prototipo Real 3D (95×95×70 mm)</span>
+        </div>
+        <div id="canvas3dContainer" class="canvas-3d-wrapper">
+          <div class="hint-3d">🖱️ Arrastrá para girar 360° • Rueda para zoom</div>
+        </div>
+        <div class="controls-3d">
+          <button id="toggleLidBtn" type="button" class="btn-3d">📦 Colocar Tapa</button>
+          <button id="resetCamBtn" type="button" class="btn-3d">🔄 Centrar Vista</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="simulador" class="simulator-section">
+    <div class="container">
+      <div class="section-header">
+        <h2>Simulador de Telemetría en Tiempo Real</h2>
+        <p style="color:var(--slate);">Probá la respuesta del firmware ante acumulación de CO (Umbral crítico: <strong>2500 ADC</strong>). El LED frontal del modelo 3D parpadea en vivo.</p>
+      </div>
+      <div class="sim-grid">
+        <div class="sim-card">
+          <h3>Lecturas de Sensores</h3>
+          <div class="metrics-row">
+            <div class="metric-box">
+              <span class="metric-label">Gas CO (MQ-7)</span>
+              <div id="gasReading" class="metric-val safe-text">450 <small>ADC</small></div>
+              <span id="gasStatus" class="status-tag safe">NORMAL</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Temperatura</span>
+              <div id="tempReading" class="metric-val">21.5 <small>°C</small></div>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Humedad</span>
+              <div id="humReading" class="metric-val">48 <small>%</small></div>
+            </div>
+          </div>
+          <div class="slider-control">
+            <label>Concentración de Gas: <strong id="sliderLabel">450</strong> ADC</label>
+            <input type="range" id="gasSlider" min="100" max="4095" value="450" />
+          </div>
+          <div class="sim-controls">
+            <button id="presetSafeBtn" class="btn-outline">Aire Limpio</button>
+            <button id="presetDangerBtn" class="btn-danger">Simular Fuga de CO</button>
+            <button id="toggleSoundBtn" class="btn-outline">🔇 Activar Buzzer</button>
+          </div>
+        </div>
+        <div class="sim-card console-card">
+          <h3 style="color:#38bdf8;">Monitor Serial UART (115200 baudios)</h3>
+          <div id="serialConsole" class="serial-output"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="especificaciones" class="specs-section">
+    <div class="container">
+      <div class="section-header"><h2>Arquitectura de Hardware</h2></div>
+      <div class="specs-grid">
+        <div class="spec-card"><h4>🧠 ESP8266 / ESP32</h4><p>Procesador RISC 32 bits con Wi-Fi integrado y protocolo MQTT.</p></div>
+        <div class="spec-card"><h4>🌫️ Sensor MQ-7</h4><p>Detección selectiva de CO (20–2000 ppm) con malla antiexplosión SUS316.</p></div>
+        <div class="spec-card"><h4>🌡️ Sensor DHT11</h4><p>Telemetría digital One-Wire de temperatura y humedad relativa.</p></div>
+        <div class="spec-card"><h4>🚨 Alarma BC547</h4><p>Etapa de potencia NPN que conmuta buzzer (2000 Hz) y LED de alerta.</p></div>
+      </div>
+      <table>
+        <thead><tr><th>Componente</th><th>Pin</th><th>Función</th><th>Especificación</th></tr></thead>
+        <tbody>
+          <tr><td>Sensor MQ-7</td><td>A0 / GPIO 34</td><td>Entrada Analógica ADC</td><td>Resistencia 10 kΩ • Umbral 2500</td></tr>
+          <tr><td>Sensor DHT11</td><td>D4 / GPIO 15</td><td>Bus Digital One-Wire</td><td>Pull-up 4.7 kΩ • Muestreo 2000 ms</td></tr>
+          <tr><td>LED Alarma</td><td>D5 / GPIO 17</td><td>Indicador Óptico</td><td>Resistencia limitadora 220 Ω</td></tr>
+          <tr><td>Buzzer + NPN</td><td>D6 / GPIO 18</td><td>Alerta Sonora 2000 Hz</td><td>Transistor BC547 • Oscilación 150 ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer id="equipo" class="footer">
+    <div class="container footer-grid">
+      <div>
+        <h3>Safe Air — TPI 2026</h3>
+        <p><strong>Colegio Técnico Provincial "Antonio Martín Marte"</strong> • Ushuaia, Tierra del Fuego.</p>
+      </div>
+      <div>
+        <h4>Equipo de Desarrollo</h4>
+        <p>Lautaro Solórzano • Thiago Castellano • Valentino Leiss</p>
+      </div>
+    </div>
+  </footer>
+
+  <div id="cartModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Tu Carrito de Compra</h3>
+        <button id="closeCartBtn" class="close-btn">&times;</button>
+      </div>
+      <div id="cartBody"></div>
+      <form id="checkoutForm" class="checkout-form hidden">
+        <input type="text" id="custName" placeholder="Nombre y Apellido" required />
+        <input type="email" id="custEmail" placeholder="Correo electrónico" required />
+        <input type="text" id="custAddress" placeholder="Dirección de entrega (Ushuaia)" required />
+        <select id="paymentMethod">
+          <option value="Mercado Pago">Mercado Pago / QR</option>
+          <option value="Transferencia Bancaria">Transferencia Bancaria</option>
+          <option value="Efectivo">Efectivo contra entrega</option>
+        </select>
+        <button type="submit" class="btn-primary">Confirmar Pedido ($<span id="checkoutTotalBtn">0</span>)</button>
+      </form>
+      <div id="orderConfirmation" class="order-success hidden">
+        <h4>✅ ¡Pedido Listo!</h4>
+        <p id="orderSummaryText" style="margin:12px 0;"></p>
+        <button id="resetOrderBtn" class="btn-secondary">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // MODO NOCHE / MODO CLARO
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    function setDarkMode(enable) {
+      document.body.classList.toggle('dark-mode', enable);
+      themeToggleBtn.textContent = enable ? '☀️ Modo Día' : '🌙 Modo Noche';
+      localStorage.setItem('safeair_dark_mode', enable ? '1' : '0');
+    }
+    if (localStorage.getItem('safeair_dark_mode') === '1') setDarkMode(true);
+    themeToggleBtn.onclick = () => setDarkMode(!document.body.classList.contains('dark-mode'));
+
+    // WHATSAPP Y CARRITO
+    const WHATSAPP_NUMERO = '5492901000000'; // <-- Poné tu número real acá
+    const PRECIO = 46000;
+    let qty = 0;
+
+    const qInput = document.getElementById('productQty');
+    document.getElementById('decQty').onclick = () => { if (qInput.value > 1) qInput.value--; };
+    document.getElementById('incQty').onclick = () => { if (qInput.value < 50) qInput.value++; };
+
+    function renderCart() {
+      document.getElementById('cartCount').textContent = qty;
+      const body = document.getElementById('cartBody');
+      const form = document.getElementById('checkoutForm');
+      if (qty === 0) {
+        body.innerHTML = '<p style="text-align:center;color:var(--muted);padding:16px;">Tu carrito está vacío.</p>';
+        form.classList.add('hidden');
+        return;
+      }
+      const total = qty * PRECIO;
+      document.getElementById('checkoutTotalBtn').textContent = total.toLocaleString('es-AR');
+      form.classList.remove('hidden');
+      body.innerHTML = `<div class="cart-item"><div><strong>Detector CO Safe Air</strong><br><small>$46.000 × ${qty}</small></div><strong>$${total.toLocaleString('es-AR')}</strong></div>`;
+    }
+
+    document.getElementById('addToCartBtn').onclick = () => { qty += parseInt(qInput.value); renderCart(); document.getElementById('cartModal').classList.remove('hidden'); document.getElementById('orderConfirmation').classList.add('hidden'); };
+    document.getElementById('buyNowBtn').onclick = () => { if (qty === 0) qty = parseInt(qInput.value); renderCart(); document.getElementById('cartModal').classList.remove('hidden'); document.getElementById('orderConfirmation').classList.add('hidden'); };
+    document.getElementById('openCartBtn').onclick = () => { renderCart(); document.getElementById('cartModal').classList.remove('hidden'); };
+    document.getElementById('closeCartBtn').onclick = () => document.getElementById('cartModal').classList.add('hidden');
+    document.getElementById('resetOrderBtn').onclick = () => { document.getElementById('orderConfirmation').classList.add('hidden'); document.getElementById('cartModal').classList.add('hidden'); };
+
+    document.getElementById('checkoutForm').onsubmit = (e) => {
+      e.preventDefault();
+      const name = document.getElementById('custName').value;
+      const addr = document.getElementById('custAddress').value;
+      const pay = document.getElementById('paymentMethod').value;
+      const total = qty * PRECIO;
+      const msg = `¡Hola Safe Air! Quiero pedir ${qty} unidad(es) ($${total.toLocaleString('es-AR')} ARS).\nNombre: ${name}\nDirección: ${addr}\nPago: ${pay}`;
+      const waLink = `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(msg)}`;
+      window.open(waLink, '_blank');
+      document.getElementById('orderSummaryText').innerHTML = `<a href="${waLink}" target="_blank" style="background:#25D366;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block;">📲 Enviar Pedido por WhatsApp</a>`;
+      qty = 0; renderCart();
+      document.getElementById('checkoutForm').classList.add('hidden');
+      document.getElementById('orderConfirmation').classList.remove('hidden');
+    };
+
+    // VISOR 3D CALCO DEL PROTOTIPO REAL
+    let ledMat = null, isCrit = false;
+
+    function makeTex(w, h, drawFn, repX = 1, repY = 1) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      drawFn(c.getContext('2d'));
+      const t = new THREE.CanvasTexture(c);
+      if (repX > 1 || repY > 1) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repX, repY); }
+      return t;
+    }
+
+    (function init3D() {
+      const box = document.getElementById('canvas3dContainer');
+      if (!box || typeof THREE === 'undefined') return;
+      const scene = new THREE.Scene();
+      const cam = new THREE.PerspectiveCamera(36, box.clientWidth / box.clientHeight, 0.1, 100);
+      cam.position.set(0.4, 4.3, 5.1);
+
+      const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      ren.setSize(box.clientWidth, box.clientHeight);
+      ren.setPixelRatio(window.devicePixelRatio);
+      box.appendChild(ren.domElement);
+
+      const ctrl = new THREE.OrbitControls(cam, ren.domElement);
+      ctrl.enableDamping = true;
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+      const dl1 = new THREE.DirectionalLight(0xffffff, 0.85); dl1.position.set(5, 10, 7); scene.add(dl1);
+      const dl2 = new THREE.DirectionalLight(0xffe4e6, 0.35); dl2.position.set(-6, 5, -5); scene.add(dl2);
+
+      const g = new THREE.Group(); scene.add(g);
+      const addBox = (w, h, d, x, y, z, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); g.add(m); return m; };
+
+      const fdmTex = makeTex(64, 64, (ctx) => {
+        ctx.fillStyle = '#e11d28'; ctx.fillRect(0, 0, 64, 64);
+        ctx.fillStyle = '#be121c';
+        for (let y = 0; y < 64; y += 4) ctx.fillRect(0, y, 64, 1.5);
+      }, 4, 8);
+
+      const redPLA = new THREE.MeshStandardMaterial({ map: fdmTex, roughness: 0.48 });
+      const redSolid = new THREE.MeshStandardMaterial({ color: 0xdc1e28, roughness: 0.45 });
+      const blk = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55 });
+      const sil = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.85, roughness: 0.22 });
+      const gld = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.25 });
+
+      const W = 3.1, H = 1.65, D = 2.55, T = 0.13;
+
+      addBox(W + 0.04, 0.06, D + 0.04, 0, -H/2 + 0.03, 0, redSolid);
+      addBox(W, T, D, 0, -H/2 + T/2, 0, redPLA);
+      addBox(T, H, D - 0.14, -W/2 + T/2, 0, 0, redPLA);
+      addBox(T, H, D - 0.14, W/2 - T/2, 0, 0, redPLA);
+
+      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx, sz]) => {
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, H, 16), redPLA);
+        c.position.set(sx * (W/2 - 0.07), 0, sz * (D/2 - 0.07)); g.add(c);
+      });
+
+      // Pared trasera con ranura derecha
+      addBox(W - 0.14, 0.45, T, 0, H/2 - 0.225, -D/2 + T/2, redPLA);
+      addBox(W - 0.14, 0.85, T, 0, -H/2 + 0.425, -D/2 + T/2, redPLA);
+      addBox(1.85, 0.35, T, -0.52, 0.18, -D/2 + T/2, redPLA);
+      addBox(0.45, 0.35, T, 1.22, 0.18, -D/2 + T/2, redPLA);
+
+      // Pared frontal perforada (6x4 rejillas reales)
+      addBox(W - 0.14, 0.24, T, 0, H/2 - 0.12, D/2 - T/2, redPLA);
+      addBox(W - 0.14, 0.22, T, 0, -H/2 + 0.11, D/2 - T/2, redPLA);
+      addBox(0.74, H - 0.42, T, 0, 0.01, D/2 - T/2, redPLA);
+
+      for (let c = 0; c <= 6; c++) {
+        addBox(0.055, H - 0.42, T, -1.42 + c * 0.175, 0.01, D/2 - T/2, redPLA);
+        addBox(0.055, H - 0.42, T, 1.42 - c * 0.175, 0.01, D/2 - T/2, redPLA);
+      }
+      for (let r = 0; r <= 4; r++) {
+        addBox(1.08, 0.075, T, -0.89, 0.56 - r * 0.28, D/2 - T/2, redPLA);
+        addBox(1.08, 0.075, T, 0.89, 0.56 - r * 0.28, D/2 - T/2, redPLA);
+      }
+
+      // MQ-7 frontal
+      const mqCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.24, 32), sil);
+      mqCollar.rotation.x = Math.PI / 2; mqCollar.position.set(0, 0.08, D/2 + 0.02); g.add(mqCollar);
+
+      const meshTex = makeTex(64, 64, (ctx) => {
+        ctx.fillStyle = '#9ca3af'; ctx.fillRect(0, 0, 64, 64);
+        ctx.strokeStyle = '#374151'; ctx.lineWidth = 2;
+        for (let i = 0; i < 64; i += 6) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 64); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(64, i); ctx.stroke(); }
+      }, 3);
+      const mqMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.36, 32), new THREE.MeshStandardMaterial({ map: meshTex, metalness: 0.7, roughness: 0.35 }));
+      mqMesh.rotation.x = Math.PI / 2; mqMesh.position.set(0, 0.08, D/2 + 0.12); g.add(mqMesh);
+
+      const mqRim = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.02, 12, 32), sil);
+      mqRim.position.set(0, 0.08, D/2 + 0.3); g.add(mqRim);
+
+      // LED Ámbar
+      ledMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.55 });
+      const ledDome = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 20), ledMat);
+      ledDome.position.set(0, -0.45, D/2 + 0.03); g.add(ledDome);
+
+      // Interior exacto
+      const inY = -H/2 + T + 0.04;
+      const pcbTex = makeTex(128, 128, (ctx) => {
+        ctx.fillStyle = '#854d27'; ctx.fillRect(0, 0, 128, 128);
+        for (let x = 6; x < 128; x += 8) for (let y = 6; y < 128; y += 8) {
+          ctx.fillStyle = '#1c1917'; ctx.beginPath(); ctx.arc(x, y, 1.8, 0, Math.PI * 2); ctx.fill();
+        }
+      }, 2, 2);
+      addBox(2.25, 0.05, 1.65, -0.25, inY, -0.22, new THREE.MeshStandardMaterial({ map: pcbTex, roughness: 0.75 }));
+
+      const mqBack = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 24), sil);
+      mqBack.rotation.x = Math.PI / 2; mqBack.position.set(0, 0.08, D/2 - 0.16); g.add(mqBack);
+
+      const wire = (pts, mat = sil, r = 0.015) => {
+        const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)));
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 14, r, 8, false), mat));
+      };
+      wire([[-0.18, 0.02, D/2 - 0.16], [-0.25, -0.25, 0.85], [-0.25, inY + 0.03, 0.52]]);
+      wire([[0.18, 0.02, D/2 - 0.16], [0.22, -0.25, 0.85], [0.22, inY + 0.03, 0.52]]);
+
+      // DHT11 azul
+      const dhtTex = makeTex(64, 64, (ctx) => {
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(0, 0, 64, 64);
+        ctx.fillStyle = '#0f172a';
+        for (let x = 10; x <= 46; x += 12) for (let y = 10; y <= 46; y += 12) ctx.fillRect(x, y, 7, 7);
+      });
+      addBox(0.45, 0.24, 0.56, -1.05, inY + 0.15, 0.35, new THREE.MeshStandardMaterial({ map: dhtTex }));
+      [0.16, 0.28, 0.40, 0.52].forEach(pz => wire([[-0.82, inY + 0.14, pz], [-0.68, inY + 0.14, pz], [-0.68, inY + 0.02, pz]], sil, 0.014));
+
+      // Buzzer
+      const buz = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.24, 28), blk);
+      buz.position.set(-0.22, inY + 0.14, -0.35); g.add(buz);
+      const buzHole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.25, 16), sil);
+      buzHole.position.set(-0.22, inY + 0.14, -0.35); g.add(buzHole);
+
+      // ESP8266 NodeMCU
+      const espX = 0.58, espZ = -0.32;
+      addBox(0.76, 0.07, 1.38, espX, inY + 0.12, espZ, blk);
+      addBox(0.48, 0.08, 0.58, espX, inY + 0.19, espZ + 0.25, sil);
+      addBox(0.48, 0.075, 0.22, espX, inY + 0.19, espZ + 0.62, gld);
+      addBox(0.24, 0.11, 0.18, espX, inY + 0.17, espZ - 0.68, sil);
+      for (let i = 0; i < 13; i++) {
+        addBox(0.04, 0.14, 0.04, espX - 0.33, inY + 0.08, espZ - 0.58 + i * 0.095, sil);
+        addBox(0.04, 0.14, 0.04, espX + 0.33, inY + 0.08, espZ - 0.58 + i * 0.095, sil);
+      }
+
+      // Tapa superior
+      const lidMat = new THREE.MeshStandardMaterial({ color: 0xe11d28, roughness: 0.45, transparent: true, opacity: 0.0 });
+      const lidG = new THREE.Group();
+      lidG.add(new THREE.Mesh(new THREE.BoxGeometry(W + 0.02, 0.1, D + 0.02), lidMat));
+      const lip = new THREE.Mesh(new THREE.BoxGeometry(W - 0.28, 0.07, D - 0.28), lidMat);
+      lip.position.y = -0.06; lidG.add(lip);
+      lidG.position.y = H/2 + 1.45; g.add(lidG);
+
+      let open = true;
+      const toggleLidBtn = document.getElementById('toggleLidBtn');
+      toggleLidBtn.onclick = () => {
+        open = !open;
+        toggleLidBtn.textContent = open ? '📦 Colocar Tapa' : '👁️ Ver Interior (Quitar Tapa)';
+      };
+
+      document.getElementById('resetCamBtn').onclick = () => {
+        cam.position.set(0.4, 4.3, 5.1);
+        ctrl.target.set(0, 0, 0);
+      };
+
+      (function loop() {
+        requestAnimationFrame(loop);
+        lidG.position.y += ((open ? H/2 + 1.45 : H/2 + 0.05) - lidG.position.y) * 0.12;
+        lidMat.opacity += ((open ? 0.0 : 1.0) - lidMat.opacity) * 0.14;
+        lidG.visible = lidMat.opacity > 0.03;
+
+        if (isCrit) {
+          const b = Math.sin(Date.now() * 0.025) > 0;
+          ledMat.color.setHex(b ? 0xef4444 : 0x7f1d1d);
+          ledMat.emissive.setHex(b ? 0xff0000 : 0x000000);
+          ledMat.emissiveIntensity = b ? 2.0 : 0.1;
+        } else {
+          ledMat.color.setHex(0xf59e0b);
+          ledMat.emissive.setHex(0xd97706);
+          ledMat.emissiveIntensity = 0.55;
+        }
+        ctrl.update();
+        ren.render(scene, cam);
+      })();
+    })();
+
+    // SIMULADOR IoT
+    const slider = document.getElementById('gasSlider');
+    let sound = false, actx = null;
+    document.getElementById('toggleSoundBtn').onclick = (e) => { sound = !sound; e.target.textContent = sound ? '🔊 Buzzer Activo' : '🔇 Activar Buzzer'; };
+    document.getElementById('presetSafeBtn').onclick = () => { slider.value = 450; updateSim(); };
+    document.getElementById('presetDangerBtn').onclick = () => { slider.value = 3100; updateSim(); };
+    slider.oninput = updateSim;
+
+    function updateSim() {
+      const val = Math.max(0, Math.min(4095, parseInt(slider.value) + Math.floor(Math.random() * 17) - 8));
+      const t = (21.3 + Math.random() * 0.6).toFixed(1), h = Math.floor(48 + Math.random() * 3);
+      document.getElementById('sliderLabel').textContent = slider.value;
+      document.getElementById('gasReading').innerHTML = `${val} <small>ADC</small>`;
+      document.getElementById('tempReading').innerHTML = `${t} <small>°C</small>`;
+      document.getElementById('humReading').innerHTML = `${h} <small>%</small>`;
+      isCrit = val >= 2500;
+      const con = document.getElementById('serialConsole');
+      const line = document.createElement('div');
+      if (isCrit) {
+        document.getElementById('gasReading').className = 'metric-val danger-text';
+        document.getElementById('gasStatus').className = 'status-tag danger';
+        document.getElementById('gasStatus').textContent = '¡ALERTA CO!';
+        document.getElementById('criticalBanner').classList.remove('hidden');
+        document.getElementById('bannerGasVal').textContent = val;
+        line.className = 'log-danger';
+        line.textContent = `[ALERTA] Gas: ${val} | Temp: ${t}°C | Hum: ${h}%`;
+        if (sound) { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 2000; g.gain.value = 0.05; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.15); }
+      } else {
+        document.getElementById('gasReading').className = 'metric-val safe-text';
+        document.getElementById('gasStatus').className = 'status-tag safe';
+        document.getElementById('gasStatus').textContent = 'NORMAL';
+        document.getElementById('criticalBanner').classList.add('hidden');
+        line.textContent = `Gas: ${val} | Temp: ${t}°C | Hum: ${h}%`;
+      }
+      con.appendChild(line);
+      if (con.children.length > 25) con.removeChild(con.firstChild);
+      con.scrollTop = con.scrollHeight;
+    }
+    setInterval(updateSim, 1200);
+  </script>
+</body>
+</html>
