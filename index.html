@@ -3,13 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Safe Air | Detector de Monóxido de Carbono</title>
+  <title>Safe Air | Detector Inteligente de Monóxido de Carbono</title>
+  <meta name="description" content="Sistema inteligente de detección y prevención de monóxido de carbono (CO) con monitoreo ambiental en tiempo real. Desarrollado en Ushuaia, Tierra del Fuego." />
+  
+  <!-- Open Graph / Vista previa para WhatsApp y Redes -->
+  <meta property="og:title" content="Safe Air | Detector Inteligente de Monóxido de Carbono" />
+  <meta property="og:description" content="Protegé tu hogar con monitoreo de CO en tiempo real, alarma sonora de 2000 Hz y conectividad Wi-Fi. Kit completo ensamblado." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://stellular-marigold-ee8f63.netlify.app/" />
+
+  <!-- Favicon SVG personalizado -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2316a34a'/><text x='50' y='68' font-size='56' text-anchor='middle' fill='white'>🍃</text></svg>" />
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
   <style>
     :root {
       --primary: #16a34a;
+      --primary-hover: #15803d;
       --secondary: #0284c7;
       --dark: #0f172a;
       --slate: #334155;
@@ -39,21 +52,30 @@
     html { scroll-behavior: smooth; }
     body { background:var(--bg); color:var(--dark); line-height:1.5; }
     .container { max-width:1100px; margin:0 auto; padding:0 20px; }
+
+    /* Navbar & Menú Móvil */
     .navbar { background:var(--surface); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:100; }
-    .nav-content { display:flex; align-items:center; justify-content:space-between; height:68px; gap:12px; }
-    .brand { display:flex; align-items:center; gap:10px; font-size:1.3rem; color:var(--secondary); white-space:nowrap; }
+    .nav-content { display:flex; align-items:center; justify-content:space-between; height:68px; gap:10px; }
+    .brand { display:flex; align-items:center; gap:8px; font-size:1.3rem; color:var(--secondary); white-space:nowrap; text-decoration:none; }
     .brand strong { color:var(--primary); }
-    .nav-links { display:flex; gap:18px; }
-    .nav-links a { text-decoration:none; color:var(--slate); font-weight:500; font-size:0.95rem; }
+    .nav-links { display:flex; gap:18px; align-items:center; }
+    .nav-links a { text-decoration:none; color:var(--slate); font-weight:500; font-size:0.94rem; }
     .nav-links a:hover { color:var(--primary); }
     .nav-actions { display:flex; align-items:center; gap:8px; }
-    .theme-btn, .dev-btn { background:var(--surface-alt); color:var(--dark); border:1px solid var(--border); padding:9px 12px; border-radius:8px; font-weight:600; cursor:pointer; font-size:0.85rem; white-space:nowrap; }
+    .theme-btn, .dev-btn, .menu-toggle-btn { background:var(--surface-alt); color:var(--dark); border:1px solid var(--border); padding:8px 12px; border-radius:8px; font-weight:600; cursor:pointer; font-size:0.85rem; white-space:nowrap; }
+    .menu-toggle-btn { display:none; font-size:1.1rem; }
     .dev-btn.active { background:#fef3c7; color:#92400e; border-color:#f59e0b; }
     body.dark-mode .dev-btn.active { background:#451a03; color:#fcd34d; border-color:#d97706; }
     .cart-btn { background:#0f172a; color:#ffffff; border:1px solid var(--border); padding:9px 14px; border-radius:8px; font-weight:600; cursor:pointer; font-size:0.88rem; white-space:nowrap; }
     body.dark-mode .cart-btn { background:var(--primary); border-color:var(--primary); }
+
+    .mobile-menu { background:var(--surface); border-bottom:1px solid var(--border); padding:14px 20px; display:flex; flex-direction:column; gap:12px; }
+    .mobile-menu a { text-decoration:none; color:var(--dark); font-weight:600; padding:6px 0; border-bottom:1px solid var(--border); }
+
     .critical-banner { background:var(--danger); color:#fff; text-align:center; padding:12px; font-weight:700; }
     .hidden { display:none !important; }
+
+    /* Hero */
     .hero { padding:50px 0; background:var(--hero-bg); }
     .hero-grid { display:grid; grid-template-columns:1.1fr 0.9fr; gap:36px; align-items:center; }
     .badge { display:inline-block; background:#dcfce7; color:#15803d; padding:5px 12px; border-radius:20px; font-size:0.85rem; font-weight:600; margin-bottom:14px; }
@@ -71,35 +93,76 @@
     .qty-selector input { width:40px; text-align:center; border:none; background:transparent; color:var(--dark); font-weight:700; }
     .btn-primary, .btn-secondary, .btn-outline, .btn-danger { padding:11px 18px; border-radius:8px; font-weight:600; cursor:pointer; border:none; }
     .btn-primary { background:var(--primary); color:#fff; }
+    .btn-primary:hover { background:var(--primary-hover); }
     .btn-secondary { background:var(--secondary); color:#fff; }
     .btn-outline { background:var(--surface); color:var(--dark); border:1px solid var(--border); }
     .btn-danger { background:var(--danger); color:#fff; }
     .impact-pills { display:flex; gap:8px; flex-wrap:wrap; }
     .pill { background:var(--surface); border:1px solid var(--border); padding:6px 10px; border-radius:6px; font-size:0.82rem; }
+
+    /* Visor 3D + Hotspots */
     .device-mockup { background:var(--surface); border-radius:16px; box-shadow:0 12px 30px rgba(0,0,0,0.15); overflow:hidden; border:1px solid var(--border); }
     .device-header { background:var(--surface-alt); padding:10px 14px; display:flex; align-items:center; gap:6px; font-size:0.8rem; color:var(--muted); font-weight:600; }
     .dot { width:10px; height:10px; border-radius:50%; }
     .dot.red { background:#ef4444; } .dot.yellow { background:#f59e0b; } .dot.green { background:#22c55e; }
-    .canvas-3d-wrapper { width:100%; height:320px; background:var(--canvas-bg); position:relative; cursor:grab; }
-    .hint-3d { position:absolute; bottom:10px; left:50%; transform:translateX(-50%); background:rgba(15,23,42,0.8); color:#fff; font-size:0.75rem; padding:4px 12px; border-radius:20px; pointer-events:none; white-space:nowrap; }
-    .controls-3d { display:flex; gap:8px; padding:10px; background:var(--surface-alt); border-top:1px solid var(--border); justify-content:center; }
-    .btn-3d { background:var(--surface); color:var(--dark); border:1px solid var(--border); padding:6px 12px; border-radius:8px; font-size:0.82rem; font-weight:600; cursor:pointer; }
-    .simulator-section, .specs-section, .qr-section { padding:50px 0; }
+    .canvas-3d-wrapper { width:100%; height:330px; background:var(--canvas-bg); position:relative; cursor:grab; overflow:hidden; }
+    .hint-3d { position:absolute; bottom:10px; left:50%; transform:translateX(-50%); background:rgba(15,23,42,0.8); color:#fff; font-size:0.74rem; padding:4px 12px; border-radius:20px; pointer-events:none; white-space:nowrap; z-index:5; }
+    .controls-3d { display:flex; gap:8px; padding:10px; background:var(--surface-alt); border-top:1px solid var(--border); justify-content:center; flex-wrap:wrap; }
+    .btn-3d { background:var(--surface); color:var(--dark); border:1px solid var(--border); padding:6px 11px; border-radius:8px; font-size:0.8rem; font-weight:600; cursor:pointer; }
+    .btn-3d.active { background:var(--secondary); color:#fff; border-color:var(--secondary); }
+
+    /* Etiquetas 3D (Hotspots) */
+    .hotspot-label {
+      position: absolute;
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      border: 1px solid #38bdf8;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      pointer-events: none;
+      transform: translate(-50%, -130%);
+      white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+      z-index: 4;
+    }
+    .hotspot-dot {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      background: #38bdf8;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    /* Secciones generales */
+    .simulator-section, .specs-section, .qr-section, .faq-section { padding:50px 0; }
     .section-header { text-align:center; max-width:680px; margin:0 auto 30px; }
-    .sim-grid { display:grid; grid-template-columns:1.1fr 0.9fr; gap:20px; }
+
+    /* Simulador & Gráfico */
+    .sim-grid { display:grid; grid-template-columns:1.15fr 0.85fr; gap:20px; }
     .sim-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:22px; }
     .metrics-row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:16px 0; }
     .metric-box { background:var(--bg); padding:12px; border-radius:10px; border:1px solid var(--border); }
     .metric-label { display:block; font-size:0.75rem; color:var(--muted); }
-    .metric-val { font-size:1.5rem; font-weight:800; }
+    .metric-val { font-size:1.45rem; font-weight:800; }
+    .metric-sub { display:block; font-size:0.76rem; color:var(--muted); margin-top:2px; font-weight:600; }
     .safe-text { color:var(--primary); } .danger-text { color:var(--danger); }
     .status-tag { display:inline-block; margin-top:4px; padding:2px 8px; border-radius:4px; font-size:0.7rem; font-weight:700; }
     .status-tag.safe { background:#dcfce7; color:#15803d; } .status-tag.danger { background:#fee2e2; color:var(--danger); }
     .slider-control input { width:100%; margin:8px 0; }
-    .sim-controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
-    .console-card { background:#0f172a; color:#e2e8f0; border-color:#1e293b; }
-    .serial-output { background:#020617; border-radius:8px; padding:12px; height:220px; overflow-y:auto; font-family:monospace; font-size:0.82rem; margin-top:12px; }
+    .sim-controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+    .chart-wrapper { margin-top:16px; background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:10px; }
+    .chart-wrapper canvas { width:100%; height:110px; display:block; }
+    .console-card { background:#0f172a; color:#e2e8f0; border-color:#1e293b; display:flex; flex-direction:column; }
+    .serial-output { background:#020617; border-radius:8px; padding:12px; flex:1; min-height:280px; max-height:360px; overflow-y:auto; font-family:monospace; font-size:0.82rem; margin-top:12px; }
     .log-danger { color:#f87171; font-weight:bold; }
+
+    /* Hardware */
     .specs-section { background:var(--surface); border-top:1px solid var(--border); }
     .specs-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:28px; }
     .spec-card { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:16px; }
@@ -107,7 +170,14 @@
     table { width:100%; border-collapse:collapse; text-align:left; }
     th, td { padding:10px 14px; border-bottom:1px solid var(--border); }
     th { background:var(--surface-alt); }
-    
+
+    /* FAQ Acordeón */
+    .faq-section { background:var(--surface); border-top:1px solid var(--border); }
+    .faq-list { max-width:780px; margin:0 auto; display:flex; flex-direction:column; gap:12px; }
+    .faq-item { background:var(--bg); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+    .faq-question { width:100%; text-align:left; background:none; border:none; padding:16px 20px; font-size:1rem; font-weight:700; color:var(--dark); cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
+    .faq-answer { padding:0 20px 16px; color:var(--slate); font-size:0.94rem; line-height:1.6; border-top:1px solid var(--border); padding-top:12px; }
+
     /* Sección QR */
     .qr-section { background:var(--bg); border-top:1px solid var(--border); }
     .qr-card { max-width:740px; margin:0 auto; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:28px; display:grid; grid-template-columns:1.2fr 0.8fr; gap:24px; align-items:center; }
@@ -116,26 +186,49 @@
     .qr-box-wrapper { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; background:#ffffff; padding:18px; border-radius:12px; border:1px solid var(--border); }
     #qrcode { display:flex; justify-content:center; align-items:center; }
 
-    /* Footer */
+    /* Footers */
     .footer-public { background:#090d16; color:#94a3b8; padding:24px 0; border-top:1px solid #1e293b; text-align:center; font-size:0.9rem; }
     .footer { background:#090d16; color:#cbd5e1; padding:40px 0; border-top:1px solid #1e293b; }
     .footer-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
     .footer h3, .footer h4 { color:#fff; margin-bottom:8px; }
 
-    /* Modales */
+    /* Modales & Toast */
     .modal { position:fixed; inset:0; background:rgba(15,23,42,0.75); display:flex; align-items:center; justify-content:center; z-index:200; padding:20px; }
-    .modal-content { background:var(--surface); color:var(--dark); border:1px solid var(--border); width:100%; max-width:480px; border-radius:14px; padding:22px; }
+    .modal-content { background:var(--surface); color:var(--dark); border:1px solid var(--border); width:100%; max-width:480px; border-radius:14px; padding:22px; max-height:92vh; overflow-y:auto; }
     .modal-header { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:14px; }
     .close-btn { background:none; border:none; color:var(--dark); font-size:1.5rem; cursor:pointer; }
     .cart-item { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); }
     .checkout-form { margin-top:14px; display:flex; flex-direction:column; gap:10px; }
-    .checkout-form input, .checkout-form select { padding:10px; background:var(--bg); color:var(--dark); border:1px solid var(--border); border-radius:8px; }
+    .checkout-form label { font-size:0.82rem; font-weight:600; color:var(--slate); margin-bottom:-6px; }
+    .checkout-form input, .checkout-form select { padding:10px; background:var(--bg); color:var(--dark); border:1px solid var(--border); border-radius:8px; color:var(--dark); }
+    .total-summary { background:var(--surface-alt); padding:10px 14px; border-radius:8px; display:flex; justify-content:space-between; font-weight:700; font-size:1.05rem; }
     .order-success { text-align:center; padding:16px 0; }
     .confirm-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:20px; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0f172a;
+      color: #ffffff;
+      border-left: 4px solid var(--primary);
+      padding: 12px 18px;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      font-weight: 600;
+      font-size: 0.92rem;
+      z-index: 300;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: slideIn 0.25s ease-out;
+    }
+    @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
     @media (max-width:920px) {
       .hero-grid,.sim-grid,.specs-grid,.footer-grid,.qr-card { grid-template-columns:1fr; }
       .nav-links { display:none; }
+      .menu-toggle-btn { display:inline-block; }
       .dev-btn span { display:none; }
     }
   </style>
@@ -144,19 +237,29 @@
 
   <header class="navbar">
     <div class="container nav-content">
-      <div class="brand">🍃 <span>Safe <strong>Air</strong></span></div>
+      <a href="#producto" class="brand">🍃 <span>Safe <strong>Air</strong></span></a>
       <nav class="nav-links">
         <a href="#producto">Producto</a>
+        <a href="#faq">Preguntas Frecuentes</a>
+        <a href="#compartir">Código QR</a>
         <a href="#simulador" class="dev-only hidden">Simulador IoT</a>
         <a href="#especificaciones" class="dev-only hidden">Hardware</a>
         <a href="#equipo" class="dev-only hidden">Equipo</a>
-        <a href="#compartir">Código QR</a>
       </nav>
       <div class="nav-actions">
         <button id="devToggleBtn" class="dev-btn" type="button" title="Activar opciones técnicas">🛠️ <span>Opción para desarrolladores</span></button>
-        <button id="themeToggleBtn" class="theme-btn" type="button">🌙 Modo Noche</button>
-        <button id="openCartBtn" class="cart-btn" type="button">🛒 Carrito (<span id="cartCount">0</span>)</button>
+        <button id="themeToggleBtn" class="theme-btn" type="button" title="Cambiar tema">🌙</button>
+        <button id="openCartBtn" class="cart-btn" type="button">🛒 (<span id="cartCount">0</span>)</button>
+        <button id="mobileMenuBtn" class="menu-toggle-btn" type="button" aria-label="Menú">☰</button>
       </div>
+    </div>
+    <div id="mobileMenu" class="mobile-menu hidden">
+      <a href="#producto" class="mob-link">Producto</a>
+      <a href="#faq" class="mob-link">Preguntas Frecuentes</a>
+      <a href="#compartir" class="mob-link">Código QR</a>
+      <a href="#simulador" class="mob-link dev-only hidden">Simulador IoT</a>
+      <a href="#especificaciones" class="mob-link dev-only hidden">Hardware</a>
+      <a href="#equipo" class="mob-link dev-only hidden">Equipo</a>
     </div>
   </header>
 
@@ -200,11 +303,13 @@
           <span>Prototipo Real 3D (95×95×70 mm)</span>
         </div>
         <div id="canvas3dContainer" class="canvas-3d-wrapper">
+          <div id="hotspotsLayer"></div>
           <div class="hint-3d">🖱️ Arrastrá para girar 360° • Rueda para zoom</div>
         </div>
         <div class="controls-3d">
           <button id="toggleLidBtn" type="button" class="btn-3d">📦 Colocar Tapa</button>
-          <button id="resetCamBtn" type="button" class="btn-3d">🔄 Centrar Vista</button>
+          <button id="toggleLabelsBtn" type="button" class="btn-3d active">🏷️ Etiquetas Piezas</button>
+          <button id="resetCamBtn" type="button" class="btn-3d">🔄 Centrar</button>
         </div>
       </div>
     </div>
@@ -225,15 +330,18 @@
             <div class="metric-box">
               <span class="metric-label">Gas CO (MQ-7)</span>
               <div id="gasReading" class="metric-val safe-text">450 <small>ADC</small></div>
+              <span id="ppmReading" class="metric-sub">≈ 22 ppm (Seguro)</span>
               <span id="gasStatus" class="status-tag safe">NORMAL</span>
             </div>
             <div class="metric-box">
               <span class="metric-label">Temperatura</span>
               <div id="tempReading" class="metric-val">21.5 <small>°C</small></div>
+              <span class="metric-sub">Sensor DHT11</span>
             </div>
             <div class="metric-box">
               <span class="metric-label">Humedad</span>
               <div id="humReading" class="metric-val">48 <small>%</small></div>
+              <span class="metric-sub">Relativa amb.</span>
             </div>
           </div>
           <div class="slider-control">
@@ -244,6 +352,13 @@
             <button id="presetSafeBtn" class="btn-outline">Aire Limpio</button>
             <button id="presetDangerBtn" class="btn-danger">Simular Fuga de CO</button>
             <button id="toggleSoundBtn" class="btn-outline">🔇 Activar Buzzer</button>
+          </div>
+          <div class="chart-wrapper">
+            <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted);margin-bottom:4px;">
+              <span>Historial en vivo (MQ-7)</span>
+              <span style="color:var(--danger);font-weight:700;">--- Umbral 2500 ADC</span>
+            </div>
+            <canvas id="telemetryChart" width="460" height="110"></canvas>
           </div>
         </div>
         <div class="sim-card console-card">
@@ -276,6 +391,34 @@
           <tr><td>Buzzer + NPN</td><td>D6 / GPIO 18</td><td>Alerta Sonora 2000 Hz</td><td>Transistor BC547 • Oscilación 150 ms</td></tr>
         </tbody>
       </table>
+    </div>
+  </section>
+
+  <!-- SECCIÓN PREGUNTAS FRECUENTES (PÚBLICA) -->
+  <section id="faq" class="faq-section">
+    <div class="container">
+      <div class="section-header">
+        <span class="badge">Información Útil</span>
+        <h2>Preguntas Frecuentes</h2>
+      </div>
+      <div class="faq-list">
+        <div class="faq-item">
+          <button class="faq-question" type="button">¿Dónde conviene instalar el detector Safe Air? <span>+</span></button>
+          <div class="faq-answer hidden">Se recomienda ubicarlo a una altura de entre 1,50 m y 1,80 m del piso, a una distancia de 1,5 a 3 metros de calefactores, calderas o cocinas, evitando corrientes directas de ventanas o extractores.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question" type="button">¿Qué incluye el Kit Completo Ensamblado? <span>+</span></button>
+          <div class="faq-answer hidden">Incluye la unidad Safe Air ensamblada y calibrada en gabinete impreso en 3D, cable de alimentación Micro-USB, fuente de pared 5V y guía rápida de instalación y conexión Wi-Fi.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question" type="button">¿Funciona la alarma si se corta el Wi-Fi? <span>+</span></button>
+          <div class="faq-answer hidden">Sí. La detección mediante el sensor MQ-7, el parpadeo del LED frontal y la alarma sonora de 2000 Hz funcionan de manera 100% autónoma en el microcontrolador sin depender de internet.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-question" type="button">¿Cómo se realizan las entregas en Ushuaia? <span>+</span></button>
+          <div class="faq-answer hidden">Podés elegir retiro sin cargo en punto de entrega acordado por WhatsApp o envío a domicilio dentro de Ushuaia. Al confirmar tu pedido en el carrito, coordinamos el horario al instante.</div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -324,6 +467,12 @@
     </div>
   </div>
 
+  <!-- TOAST DE NOTIFICACIÓN -->
+  <div id="toastNotification" class="toast hidden">
+    <span>✅ Producto agregado al carrito</span>
+    <button id="toastOpenCart" type="button" style="background:var(--primary);color:#fff;border:none;padding:4px 10px;border-radius:6px;cursor:pointer;font-weight:700;">Ver</button>
+  </div>
+
   <!-- MODAL DE CONFIRMACIÓN PARA DESARROLLADORES -->
   <div id="devConfirmModal" class="modal hidden">
     <div class="modal-content">
@@ -350,15 +499,36 @@
       </div>
       <div id="cartBody"></div>
       <form id="checkoutForm" class="checkout-form hidden">
-        <input type="text" id="custName" placeholder="Nombre y Apellido" required />
-        <input type="email" id="custEmail" placeholder="Correo electrónico" required />
-        <input type="text" id="custAddress" placeholder="Dirección de entrega (Ushuaia)" required />
+        <label for="custName">Nombre y Apellido</label>
+        <input type="text" id="custName" placeholder="Ej. Juan Pérez" required />
+        
+        <label for="custPhone">Teléfono / WhatsApp de contacto</label>
+        <input type="tel" id="custPhone" placeholder="Ej. 2901 123456" required />
+
+        <label for="deliveryType">Modalidad de entrega</label>
+        <select id="deliveryType">
+          <option value="Retiro en punto de entrega (Gratis)">Retiro en punto de entrega Ushuaia (Gratis)</option>
+          <option value="Envío a domicilio en Ushuaia (+$4.500)">Envío a domicilio en Ushuaia (+$4.500)</option>
+        </select>
+
+        <div id="addressWrapper" class="hidden" style="display:flex;flex-direction:column;gap:4px;">
+          <label for="custAddress">Dirección de entrega</label>
+          <input type="text" id="custAddress" placeholder="Calle, número y barrio (Ushuaia)" />
+        </div>
+
+        <label for="paymentMethod">Medio de pago</label>
         <select id="paymentMethod">
           <option value="Mercado Pago">Mercado Pago / QR</option>
           <option value="Transferencia Bancaria">Transferencia Bancaria</option>
           <option value="Efectivo">Efectivo contra entrega</option>
         </select>
-        <button type="submit" class="btn-primary">Confirmar Pedido ($<span id="checkoutTotalBtn">0</span>)</button>
+
+        <div class="total-summary">
+          <span>Total a pagar:</span>
+          <span>$<span id="checkoutTotalBtn">0</span> ARS</span>
+        </div>
+
+        <button type="submit" class="btn-primary">Confirmar Pedido por WhatsApp</button>
       </form>
       <div id="orderConfirmation" class="order-success hidden">
         <h4>✅ ¡Pedido Listo!</h4>
@@ -369,6 +539,24 @@
   </div>
 
   <script>
+    // =========================================================
+    // MENÚ MÓVIL Y PREGUNTAS FRECUENTES (FAQ)
+    // =========================================================
+    const mobileMenu = document.getElementById('mobileMenu');
+    document.getElementById('mobileMenuBtn').onclick = () => mobileMenu.classList.toggle('hidden');
+    document.querySelectorAll('.mob-link').forEach(link => {
+      link.onclick = () => mobileMenu.classList.add('hidden');
+    });
+
+    document.querySelectorAll('.faq-question').forEach(btn => {
+      btn.onclick = () => {
+        const ans = btn.nextElementSibling;
+        const isHidden = ans.classList.contains('hidden');
+        ans.classList.toggle('hidden', !isHidden);
+        btn.querySelector('span').textContent = isHidden ? '−' : '+';
+      };
+    });
+
     // =========================================================
     // OPCIÓN PARA DESARROLLADORES CON CONFIRMACIÓN
     // =========================================================
@@ -410,7 +598,7 @@
     const themeToggleBtn = document.getElementById('themeToggleBtn');
     function setDarkMode(enable) {
       document.body.classList.toggle('dark-mode', enable);
-      themeToggleBtn.textContent = enable ? '☀️ Modo Día' : '🌙 Modo Noche';
+      themeToggleBtn.textContent = enable ? '☀️' : '🌙';
       localStorage.setItem('safeair_dark_mode', enable ? '1' : '0');
     }
     if (localStorage.getItem('safeair_dark_mode') === '1') setDarkMode(true);
@@ -458,17 +646,43 @@
     };
 
     // =========================================================
-    // WHATSAPP Y CARRITO
+    // WHATSAPP Y CARRITO PERSISTENTE (localStorage)
     // =========================================================
-    const WHATSAPP_NUMERO = '5491165033974'; // <-- Poné tu número real acá
+    const WHATSAPP_NUMERO = '5491165033974';
     const PRECIO = 46000;
-    let qty = 0;
+    const COSTO_ENVIO = 4500;
+    let qty = parseInt(localStorage.getItem('safeair_cart_qty')) || 0;
 
     const qInput = document.getElementById('productQty');
+    const deliverySelect = document.getElementById('deliveryType');
+    const addressWrapper = document.getElementById('addressWrapper');
+    const addressInput = document.getElementById('custAddress');
+
     document.getElementById('decQty').onclick = () => { if (qInput.value > 1) qInput.value--; };
     document.getElementById('incQty').onclick = () => { if (qInput.value < 50) qInput.value++; };
 
+    deliverySelect.onchange = () => {
+      const isDelivery = deliverySelect.value.includes('domicilio');
+      addressWrapper.classList.toggle('hidden', !isDelivery);
+      addressInput.required = isDelivery;
+      renderCart();
+    };
+
+    function showToast() {
+      const toast = document.getElementById('toastNotification');
+      toast.classList.remove('hidden');
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => toast.classList.add('hidden'), 3500);
+    }
+
+    document.getElementById('toastOpenCart').onclick = () => {
+      document.getElementById('toastNotification').classList.add('hidden');
+      renderCart();
+      document.getElementById('cartModal').classList.remove('hidden');
+    };
+
     function renderCart() {
+      localStorage.setItem('safeair_cart_qty', qty);
       document.getElementById('cartCount').textContent = qty;
       const body = document.getElementById('cartBody');
       const form = document.getElementById('checkoutForm');
@@ -477,27 +691,63 @@
         form.classList.add('hidden');
         return;
       }
-      const total = qty * PRECIO;
+      const isDelivery = deliverySelect.value.includes('domicilio');
+      const total = (qty * PRECIO) + (isDelivery ? COSTO_ENVIO : 0);
       document.getElementById('checkoutTotalBtn').textContent = total.toLocaleString('es-AR');
       form.classList.remove('hidden');
-      body.innerHTML = `<div class="cart-item"><div><strong>Detector CO Safe Air</strong><br><small>$46.000 × ${qty}</small></div><strong>$${total.toLocaleString('es-AR')}</strong></div>`;
+      body.innerHTML = `
+        <div class="cart-item">
+          <div>
+            <strong>Detector CO Safe Air</strong><br>
+            <small>$46.000 × ${qty}</small>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <strong>$${(qty * PRECIO).toLocaleString('es-AR')}</strong>
+            <button type="button" id="clearCartBtn" title="Vaciar carrito" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:bold;">✕</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('clearCartBtn').onclick = () => { qty = 0; renderCart(); };
     }
+    renderCart();
 
-    document.getElementById('addToCartBtn').onclick = () => { qty += parseInt(qInput.value); renderCart(); document.getElementById('cartModal').classList.remove('hidden'); document.getElementById('orderConfirmation').classList.add('hidden'); };
-    document.getElementById('buyNowBtn').onclick = () => { if (qty === 0) qty = parseInt(qInput.value); renderCart(); document.getElementById('cartModal').classList.remove('hidden'); document.getElementById('orderConfirmation').classList.add('hidden'); };
-    document.getElementById('openCartBtn').onclick = () => { renderCart(); document.getElementById('cartModal').classList.remove('hidden'); };
+    document.getElementById('addToCartBtn').onclick = () => {
+      qty += parseInt(qInput.value);
+      renderCart();
+      showToast();
+    };
+    document.getElementById('buyNowBtn').onclick = () => {
+      if (qty === 0) qty = parseInt(qInput.value);
+      renderCart();
+      document.getElementById('cartModal').classList.remove('hidden');
+      document.getElementById('orderConfirmation').classList.add('hidden');
+    };
+    document.getElementById('openCartBtn').onclick = () => {
+      renderCart();
+      document.getElementById('cartModal').classList.remove('hidden');
+    };
     document.getElementById('closeCartBtn').onclick = () => document.getElementById('cartModal').classList.add('hidden');
-    document.getElementById('resetOrderBtn').onclick = () => { document.getElementById('orderConfirmation').classList.add('hidden'); document.getElementById('cartModal').classList.add('hidden'); };
+    document.getElementById('resetOrderBtn').onclick = () => {
+      document.getElementById('orderConfirmation').classList.add('hidden');
+      document.getElementById('cartModal').classList.add('hidden');
+    };
 
     document.getElementById('checkoutForm').onsubmit = (e) => {
       e.preventDefault();
-      const name = document.getElementById('custName').value;
-      const addr = document.getElementById('custAddress').value;
+      const name = document.getElementById('custName').value.trim();
+      const phone = document.getElementById('custPhone').value.trim();
+      const delivery = deliverySelect.value;
+      const addr = addressInput.value.trim();
       const pay = document.getElementById('paymentMethod').value;
-      const total = qty * PRECIO;
-      const msg = `¡Hola Safe Air! Quiero pedir ${qty} unidad(es) ($${total.toLocaleString('es-AR')} ARS).\nNombre: ${name}\nDirección: ${addr}\nPago: ${pay}`;
+      const isDelivery = delivery.includes('domicilio');
+      if (isDelivery && !addr) { addressInput.focus(); return; }
+
+      const total = (qty * PRECIO) + (isDelivery ? COSTO_ENVIO : 0);
+      const addrLine = isDelivery ? `\nDirección: ${addr}` : '';
+      const msg = `¡Hola Safe Air! Quiero pedir ${qty} unidad(es) ($${total.toLocaleString('es-AR')} ARS).\nNombre: ${name}\nTel: ${phone}\nEntrega: ${delivery}${addrLine}\nPago: ${pay}`;
       const waLink = `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(msg)}`;
       window.open(waLink, '_blank');
+
       document.getElementById('orderSummaryText').innerHTML = `<a href="${waLink}" target="_blank" style="background:#25D366;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block;">📲 Enviar Pedido por WhatsApp</a>`;
       qty = 0; renderCart();
       document.getElementById('checkoutForm').classList.add('hidden');
@@ -505,7 +755,7 @@
     };
 
     // =========================================================
-    // VISOR 3D CALCO DEL PROTOTIPO REAL
+    // VISOR 3D CALCO DEL PROTOTIPO REAL + HOTSPOTS + RESIZE
     // =========================================================
     let ledMat = null, isCrit = false;
 
@@ -519,7 +769,9 @@
 
     (function init3D() {
       const box = document.getElementById('canvas3dContainer');
+      const hotspotsLayer = document.getElementById('hotspotsLayer');
       if (!box || typeof THREE === 'undefined') return;
+
       const scene = new THREE.Scene();
       const cam = new THREE.PerspectiveCamera(36, box.clientWidth / box.clientHeight, 0.1, 100);
       cam.position.set(0.4, 4.3, 5.1);
@@ -531,6 +783,16 @@
 
       const ctrl = new THREE.OrbitControls(cam, ren.domElement);
       ctrl.enableDamping = true;
+      ctrl.autoRotate = true;
+      ctrl.autoRotateSpeed = 1.2;
+      ctrl.addEventListener('start', () => { ctrl.autoRotate = false; });
+
+      window.addEventListener('resize', () => {
+        if (!box.clientWidth || !box.clientHeight) return;
+        cam.aspect = box.clientWidth / box.clientHeight;
+        cam.updateProjectionMatrix();
+        ren.setSize(box.clientWidth, box.clientHeight);
+      });
 
       scene.add(new THREE.AmbientLight(0xffffff, 0.72));
       const dl1 = new THREE.DirectionalLight(0xffffff, 0.85); dl1.position.set(5, 10, 7); scene.add(dl1);
@@ -641,6 +903,27 @@
         addBox(0.04, 0.14, 0.04, espX + 0.33, inY + 0.08, espZ - 0.58 + i * 0.095, sil);
       }
 
+      // Hotspots 3D
+      const hotspots = [
+        { name: 'Sensor CO MQ-7', pos: new THREE.Vector3(0, 0.2, D/2 + 0.22), internal: false },
+        { name: 'LED Alerta', pos: new THREE.Vector3(0, -0.45, D/2 + 0.08), internal: false },
+        { name: 'ESP8266 Wi-Fi', pos: new THREE.Vector3(espX, inY + 0.26, espZ + 0.2), internal: true },
+        { name: 'DHT11 Temp/Hum', pos: new THREE.Vector3(-1.05, inY + 0.32, 0.35), internal: true },
+        { name: 'Buzzer 2000 Hz', pos: new THREE.Vector3(-0.22, inY + 0.3, -0.35), internal: true }
+      ];
+
+      hotspots.forEach(h => {
+        const dot = document.createElement('div');
+        dot.className = 'hotspot-dot';
+        const lbl = document.createElement('div');
+        lbl.className = 'hotspot-label';
+        lbl.textContent = h.name;
+        hotspotsLayer.appendChild(dot);
+        hotspotsLayer.appendChild(lbl);
+        h.dot = dot;
+        h.lbl = lbl;
+      });
+
       const lidMat = new THREE.MeshStandardMaterial({ color: 0xe11d28, roughness: 0.45, transparent: true, opacity: 0.0 });
       const lidG = new THREE.Group();
       lidG.add(new THREE.Mesh(new THREE.BoxGeometry(W + 0.02, 0.1, D + 0.02), lidMat));
@@ -648,16 +931,25 @@
       lip.position.y = -0.06; lidG.add(lip);
       lidG.position.y = H/2 + 1.45; g.add(lidG);
 
-      let open = true;
+      let open = true, showLabels = true;
       const toggleLidBtn = document.getElementById('toggleLidBtn');
+      const toggleLabelsBtn = document.getElementById('toggleLabelsBtn');
+
       toggleLidBtn.onclick = () => {
         open = !open;
-        toggleLidBtn.textContent = open ? '📦 Colocar Tapa' : '👁️ Ver Interior (Quitar Tapa)';
+        toggleLidBtn.textContent = open ? '📦 Colocar Tapa' : '👁️ Ver Interior';
+      };
+
+      toggleLabelsBtn.onclick = () => {
+        showLabels = !showLabels;
+        toggleLabelsBtn.classList.toggle('active', showLabels);
+        hotspotsLayer.classList.toggle('hidden', !showLabels);
       };
 
       document.getElementById('resetCamBtn').onclick = () => {
         cam.position.set(0.4, 4.3, 5.1);
         ctrl.target.set(0, 0, 0);
+        ctrl.autoRotate = true;
       };
 
       (function loop() {
@@ -676,30 +968,89 @@
           ledMat.emissive.setHex(0xd97706);
           ledMat.emissiveIntensity = 0.55;
         }
+
         ctrl.update();
         ren.render(scene, cam);
+
+        if (showLabels) {
+          hotspots.forEach(h => {
+            const visible = !h.internal || open;
+            h.dot.style.display = visible ? 'block' : 'none';
+            h.lbl.style.display = visible ? 'block' : 'none';
+            if (!visible) return;
+            const v = h.pos.clone().project(cam);
+            const x = (v.x * 0.5 + 0.5) * box.clientWidth;
+            const y = (-v.y * 0.5 + 0.5) * box.clientHeight;
+            h.dot.style.left = `${x}px`;
+            h.dot.style.top = `${y}px`;
+            h.lbl.style.left = `${x}px`;
+            h.lbl.style.top = `${y}px`;
+          });
+        }
       })();
     })();
 
     // =========================================================
-    // SIMULADOR IoT (SOLO ACTIVO EN MODO DESARROLLADOR)
+    // SIMULADOR IoT + GRÁFICO DE TENDENCIA + PPM
     // =========================================================
     const slider = document.getElementById('gasSlider');
+    const chartCanvas = document.getElementById('telemetryChart');
+    const chartCtx = chartCanvas ? chartCanvas.getContext('2d') : null;
+    const historyData = Array(25).fill(450);
     let sound = false, actx = null;
+
     document.getElementById('toggleSoundBtn').onclick = (e) => { sound = !sound; e.target.textContent = sound ? '🔊 Buzzer Activo' : '🔇 Activar Buzzer'; };
     document.getElementById('presetSafeBtn').onclick = () => { slider.value = 450; updateSim(); };
     document.getElementById('presetDangerBtn').onclick = () => { slider.value = 3100; updateSim(); };
     slider.oninput = updateSim;
 
+    function drawChart() {
+      if (!chartCtx) return;
+      const w = chartCanvas.width, h = chartCanvas.height;
+      chartCtx.clearRect(0, 0, w, h);
+
+      // Línea de umbral 2500 ADC
+      const threshY = h - (2500 / 4095) * (h - 14) - 7;
+      chartCtx.strokeStyle = 'rgba(220, 38, 38, 0.55)';
+      chartCtx.setLineDash([5, 5]);
+      chartCtx.lineWidth = 1.5;
+      chartCtx.beginPath();
+      chartCtx.moveTo(0, threshY);
+      chartCtx.lineTo(w, threshY);
+      chartCtx.stroke();
+      chartCtx.setLineDash([]);
+
+      // Curva de telemetría
+      chartCtx.strokeStyle = isCrit ? '#dc2626' : '#16a34a';
+      chartCtx.lineWidth = 2.5;
+      chartCtx.beginPath();
+      historyData.forEach((v, i) => {
+        const x = (i / (historyData.length - 1)) * w;
+        const y = h - (v / 4095) * (h - 14) - 7;
+        if (i === 0) chartCtx.moveTo(x, y);
+        else chartCtx.lineTo(x, y);
+      });
+      chartCtx.stroke();
+    }
+
     function updateSim() {
       if (!devModeEnabled) return;
       const val = Math.max(0, Math.min(4095, parseInt(slider.value) + Math.floor(Math.random() * 17) - 8));
+      const ppm = Math.max(0, Math.round((val - 100) * 0.12));
+      const riskLabel = ppm < 35 ? 'Seguro' : (ppm < 100 ? 'Precaución' : 'Peligro');
       const t = (21.3 + Math.random() * 0.6).toFixed(1), h = Math.floor(48 + Math.random() * 3);
+
+      historyData.push(val);
+      if (historyData.length > 25) historyData.shift();
+
       document.getElementById('sliderLabel').textContent = slider.value;
       document.getElementById('gasReading').innerHTML = `${val} <small>ADC</small>`;
+      document.getElementById('ppmReading').textContent = `≈ ${ppm} ppm (${riskLabel})`;
       document.getElementById('tempReading').innerHTML = `${t} <small>°C</small>`;
       document.getElementById('humReading').innerHTML = `${h} <small>%</small>`;
       isCrit = val >= 2500;
+      drawChart();
+
       const con = document.getElementById('serialConsole');
       const line = document.createElement('div');
       if (isCrit) {
@@ -709,14 +1060,14 @@
         document.getElementById('criticalBanner').classList.remove('hidden');
         document.getElementById('bannerGasVal').textContent = val;
         line.className = 'log-danger';
-        line.textContent = `[ALERTA] Gas: ${val} | Temp: ${t}°C | Hum: ${h}%`;
+        line.textContent = `[ALERTA] Gas: ${val} ADC (~${ppm} ppm) | Temp: ${t}°C | Hum: ${h}%`;
         if (sound) { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 2000; g.gain.value = 0.05; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.15); }
       } else {
         document.getElementById('gasReading').className = 'metric-val safe-text';
         document.getElementById('gasStatus').className = 'status-tag safe';
         document.getElementById('gasStatus').textContent = 'NORMAL';
         document.getElementById('criticalBanner').classList.add('hidden');
-        line.textContent = `Gas: ${val} | Temp: ${t}°C | Hum: ${h}%`;
+        line.textContent = `Gas: ${val} ADC (~${ppm} ppm) | Temp: ${t}°C | Hum: ${h}%`;
       }
       con.appendChild(line);
       if (con.children.length > 25) con.removeChild(con.firstChild);
